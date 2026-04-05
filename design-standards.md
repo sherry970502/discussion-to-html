@@ -146,6 +146,238 @@ section:nth-child(4) { animation-delay: 0.7s; }
 
 ---
 
+## 交互组件规范
+
+页面必须包含以下三类交互，全部用原生 JS + CSS 实现，不引入任何外部库。
+
+---
+
+### 1. 阅读进度条
+
+固定在页面顶部，随滚动填充，宽度 3px，颜色取 `--accent`。
+
+```html
+<div id="progress-bar"></div>
+```
+
+```css
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  width: 0%;
+  background: var(--accent);
+  z-index: 1000;
+  transition: width 0.1s linear;
+}
+```
+
+```javascript
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  document.getElementById('progress-bar').style.width = (scrolled / total * 100) + '%';
+});
+```
+
+---
+
+### 2. 浮动目录（TOC）
+
+页面右侧悬浮，列出所有 `section` 标题，随滚动高亮当前区域，点击跳转。仅在页面有 3 个及以上 section 时生成。
+
+```html
+<nav id="toc"></nav>
+```
+
+```css
+#toc {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+}
+#toc a {
+  display: block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+#toc a.active {
+  background: var(--accent);
+  transform: scale(1.4);
+}
+/* 悬停时展示标题文字 */
+#toc a:hover::after {
+  content: attr(data-title);
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  pointer-events: none;
+}
+```
+
+```javascript
+function buildTOC() {
+  const sections = document.querySelectorAll('section[id]');
+  if (sections.length < 3) return;
+  const toc = document.getElementById('toc');
+  sections.forEach(sec => {
+    const a = document.createElement('a');
+    a.href = '#' + sec.id;
+    a.dataset.target = sec.id;
+    a.dataset.title = sec.querySelector('.section-title, h2')?.textContent || '';
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      sec.scrollIntoView({ behavior: 'smooth' });
+    });
+    toc.appendChild(a);
+  });
+  // IntersectionObserver 高亮当前节
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      const link = toc.querySelector(`[data-target="${entry.target.id}"]`);
+      if (link) link.classList.toggle('active', entry.isIntersecting);
+    });
+  }, { threshold: 0.3 });
+  sections.forEach(sec => obs.observe(sec));
+}
+buildTOC();
+```
+
+---
+
+### 3. 卡片展开/折叠
+
+所有 `.concept-card`、`.flow-step` 内容默认截断，点击展开完整内容。展开时其他卡片不受影响（可同时展开多个）。
+
+```html
+<!-- 卡片结构模板 -->
+<div class="concept-card" onclick="toggleCard(this)">
+  <div class="card-header">
+    <span class="card-title">标题</span>
+    <span class="card-arrow">›</span>
+  </div>
+  <div class="card-body">
+    <!-- 完整内容 -->
+  </div>
+</div>
+```
+
+```css
+.concept-card { cursor: pointer; }
+
+.card-arrow {
+  margin-left: auto;
+  font-size: 1.2rem;
+  color: var(--muted);
+  transition: transform 0.25s ease;
+  flex-shrink: 0;
+}
+
+.card-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease, opacity 0.25s ease;
+  opacity: 0;
+}
+
+.concept-card.open .card-body {
+  max-height: 600px;
+  opacity: 1;
+}
+
+.concept-card.open .card-arrow {
+  transform: rotate(90deg);
+}
+```
+
+```javascript
+function toggleCard(card) {
+  card.classList.toggle('open');
+}
+
+// 页面加载时默认展开第一张卡片
+document.addEventListener('DOMContentLoaded', () => {
+  const first = document.querySelector('.concept-card');
+  if (first) first.classList.add('open');
+});
+```
+
+---
+
+### 4. Section 折叠（可选，长页面使用）
+
+当页面 section 超过 4 个时，允许折叠 section。在 `.section-label` 旁加折叠按钮。
+
+```css
+.section-toggle {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-toggle::after {
+  content: '▾';
+  font-size: 0.9rem;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.section-collapsed .section-toggle::after {
+  transform: rotate(-90deg);
+}
+.section-content {
+  overflow: hidden;
+  transition: max-height 0.4s ease, opacity 0.3s ease;
+  max-height: 2000px;
+  opacity: 1;
+}
+.section-collapsed .section-content {
+  max-height: 0;
+  opacity: 0;
+}
+```
+
+```javascript
+document.querySelectorAll('.section-toggle').forEach(toggle => {
+  toggle.addEventListener('click', () => {
+    toggle.closest('section').classList.toggle('section-collapsed');
+  });
+});
+```
+
+---
+
+### 交互实现检查清单
+
+生成前确认：
+
+- [ ] `#progress-bar` 已加入 `<body>` 顶部
+- [ ] 所有 `<section>` 有唯一 `id`（供 TOC 使用）
+- [ ] 所有 `<section>` 有 `.section-title` 或 `<h2>`（供 TOC 读取标题）
+- [ ] `.concept-card` 使用标准 header + body 结构
+- [ ] `toggleCard()` 函数已定义，第一张卡片默认展开
+- [ ] section 数 ≥ 3 时调用 `buildTOC()`
+- [ ] section 数 ≥ 5 时添加 section 折叠功能
+
+---
+
 ## 空间与构图规范
 
 - 允许不对称布局、元素重叠、网格破格

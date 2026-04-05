@@ -87,14 +87,20 @@ allowed-tools: Write Edit
 ### HTML 结构规范
 
 ```html
+<!-- 进度条：必须放在 <body> 最顶部 -->
+<div id="progress-bar"></div>
+
+<!-- 浮动目录：section ≥ 3 个时自动生成 -->
+<nav id="toc"></nav>
+
 <header>        → 页面主题 + 副标题（核心结论一句话）
-<section>       → 每个主要模块
-.section-label  → 模块编号（Part 01 / Step 1 等）
-.section-title  → 模块标题
+<section id="part-1">   → 每个主要模块必须有唯一 id
+  .section-label        → 模块编号（Part 01 / Step 1 等）
+  .section-title        → 模块标题（TOC 读取此文本）
 
 <!-- 内容组件（按需选用）-->
-.concept-grid   → 并列概念卡片
-.flow           → 流程/步骤
+.concept-grid   → 并列概念卡片（使用可展开的 .concept-card 结构）
+.flow           → 流程/步骤（每个 .flow-step 支持点击展开详情）
 .relation-box   → 层级/包含关系
 .comparison     → 对比结构
 .note           → 补充说明
@@ -102,6 +108,17 @@ allowed-tools: Write Edit
 <!-- 页面尾部（必须有）-->
 <footer> 或总结模块 → 用一个简洁的逻辑链收尾，让读者带走一个核心认知
 ```
+
+### 交互功能（每个页面必须实现）
+
+所有交互用原生 JS + CSS 实现，不引入外部库。详细代码见 [design-standards.md](design-standards.md) 的「交互组件规范」章节。
+
+| 交互 | 触发条件 | 效果 |
+|------|---------|------|
+| **阅读进度条** | 所有页面必须有 | 页面顶部 3px 细线，随滚动填充 |
+| **浮动目录** | section ≥ 3 个 | 右侧圆点导航，滚动高亮，hover 显示标题，点击跳转 |
+| **卡片展开/折叠** | 所有 `.concept-card` | 默认折叠，点击展开，第一张默认打开 |
+| **Section 折叠** | section ≥ 5 个 | 标题行可点击折叠整个 section |
 
 设计质量标准（字体、色彩、动效、布局规范）见 [design-standards.md](design-standards.md)。
 
@@ -111,16 +128,26 @@ allowed-tools: Write Edit
 
 输出前自查：
 
+**内容**
 - [ ] 核心结论是否出现在页面最显眼的位置？
 - [ ] 页面内容是结论而非过程？（过程要删掉）
 - [ ] 信息层级是否清晰？
 - [ ] 视觉模式是否匹配信息类型？
+
+**视觉**
 - [ ] 字体是否有个性（不是系统默认字体）？
 - [ ] 颜色系统是否统一（CSS 变量管理）？
 - [ ] 有没有入场动画？
 - [ ] 响应式是否正常？
 - [ ] 页面是否有收尾模块？
 - [ ] 风格是否与用户选择的方向一致？
+
+**交互**
+- [ ] `#progress-bar` 是否存在且随滚动更新？
+- [ ] 所有 `<section>` 是否有唯一 `id` 和 `.section-title`？
+- [ ] section ≥ 3 时是否生成了浮动目录 `#toc`？
+- [ ] `.concept-card` 是否支持点击展开，第一张默认打开？
+- [ ] section ≥ 5 时是否添加了 section 折叠功能？
 
 ---
 
